@@ -1,0 +1,11 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck postgresql-client
+      - run: make lint
+  # TODO (plan.md phase 6): integration job that starts postgres, loads the db-sync schema of each
+  # entry in compat/tested-versions.tsv, runs partitionctl plan/apply/verify and a small bench.

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# partitionctl: inspect and (later) transform a cardano-db-sync PostgreSQL database.
+# Status: skeleton. `status` and `preflight` work; the rest is planned (see plan.md).
+#
+# Connection: standard libpq environment (PGHOST, PGDATABASE, PGUSER, ...) or PGSERVICE.
+# Passwords: use ~/.pgpass, never command-line arguments.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TESTED="$HERE/../compat/tested-versions.tsv"
+PSQL=(psql -X -q -v ON_ERROR_STOP=1)
+
+usage() {
+  cat <<USAGE
+usage: partitionctl <command>
+
+  preflight   check connectivity, PostgreSQL and db-sync schema version against compat/tested-versions.tsv
+  status      list partitioned tables, partition counts and sizes
+  plan        (planned) show what a transformation would do, per table
+  apply       (planned) transform one table, resumable, in id ranges
+  verify      (planned) compare row counts / checksums, check orphans and the range tables
+  maintain    (planned) create upcoming partitions
+USAGE
+}
+
+cmd_preflight() {
+  "${PSQL[@]}" -t -A -c "SELECT 'postgresql ' || current_setting('server_version');"
+  local stage
+  stage=$("${PSQL[@]}" -t -A -c "SELECT stage_one||'.'||stage_two||'.'||stage_three FROM public.schema_version ORDER BY id DESC LIMIT 1;" 2>/dev/null || true)
+  if [ -z "$stage" ]; then
+    echo "FAIL: public.schema_version not found: is this a db-sync database?" >&2
+    exit 2
+  fi
+  echo "db-sync schema_version (stage one.two.three): $stage"
+  local stage_two="${stage#*.}"; stage_two="${stage_two%%.*}"
+  if grep -v '^#' "$TESTED" | awk -F'\t' '$4=="in-use" || $4=="tested" {print $2}' | grep -qx "$stage_two"; then
+    echo "OK: schema stage_two=$stage_two is listed in compat/tested-versions.tsv"
+  else
+    echo "WARN: schema stage_two=$stage_two is not listed as in-use/tested in compat/tested-versions.tsv; treat as untested" >&2
+    exit 3
+  fi
+}
+
+cmd_status() {
+  "${PSQL[@]}" -c "
+    SELECT n.nspname AS schema, c.relname AS parent, pg_get_partkeydef(c.oid) AS partition_key,
+           count(i.inhrelid) AS partitions,
+           pg_size_pretty(sum(pg_total_relation_size(i.inhrelid))) AS size
+    FROM pg_partitioned_table p
+    JOIN pg_class c ON c.oid = p.partrelid
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    LEFT JOIN pg_inherits i ON i.inhparent = c.oid
+    GROUP BY n.nspname, c.oid, c.relname
+    ORDER BY 1, 2;"
+}
+
+case "${1:-}" in
+  preflight) cmd_preflight ;;
+  status)    cmd_status ;;
+  plan|apply|verify|maintain) echo "partitionctl $1: not implemented yet (see plan.md)" >&2; exit 64 ;;
+  -h|--help|help|"") usage ;;
+  *) usage >&2; exit 64 ;;
+esac

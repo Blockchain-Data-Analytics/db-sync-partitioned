@@ -1,0 +1,22 @@
+# credentials / local config
+*.local
+.env
+.pgpass
+pg_credentials*
+
+# working data
+*.progress
+*.dump
+*.csv
+__pycache__/
+*.pyc
+
+# schema exports are scratch until triaged (may contain owners, tablespaces, hostnames)
+schema-export/*
+!schema-export/.gitkeep
+
+# benchmark inputs/outputs: params are re-sampled, raw runs stay local; publish curated summaries in docs/
+bench/params.json
+bench/results/*
+!bench/results/.gitkeep
+.DS_Store

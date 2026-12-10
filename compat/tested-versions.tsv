@@ -1,0 +1,5 @@
+# db-sync release	schema_version.stage_two	PostgreSQL	status	notes
+# status: in-use | tested (accepted by preflight) | baseline-only (benchmarks only, rejected by preflight)
+# columns are tab separated; column 2 is the middle number of schema_version (stage_two), the full triple is in notes.
+13.7.2.1	50	18.7	in-use	schema_version 15.50.6; running in production at BCA (checkout has 16 local commits on top of the tag)
+13.7.0.5	47	16.4	baseline-only	schema_version 15.47.6 on instance bca3; benchmark baseline, NOT a supported transformation target (predates migrations 2-0048..2-0050)

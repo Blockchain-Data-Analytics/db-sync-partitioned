@@ -1,0 +1,11 @@
+db-sync-partitioned
+Copyright 2026 SBC Lab AG (Blockchain Applied, BCA)
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project is a companion toolkit for cardano-db-sync
+(https://github.com/IntersectMBO/cardano-db-sync, Apache-2.0, (c) Input Output Global
+and the Intersect MBO contributors). It does not redistribute cardano-db-sync; table
+definitions under sql/reference/ are derived from the cardano-db-sync schema.
+"Cardano" is a trademark of its respective owner; this project is not affiliated with or
+endorsed by IntersectMBO, Input Output Global or the Cardano Foundation.
