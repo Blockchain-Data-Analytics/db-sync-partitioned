@@ -19,6 +19,7 @@ Full generated inventory with all parent indexes and triggers:
 
 Deliberately not partitioned: `block` (too small to benefit). `datum` is a future candidate (key undecided: own `id` as in the old draft, or `tx_id` with a composite key like `tx_metadata`); the draft is in `sql/experimental/`.
 All partitions are named `<table>_part_<n>` / `<table>_part_default`; ranges are contiguous.
+The toolkit creates partitions named `<table>_p<lower bound>` / `<table>_default` (pg_partman convention, plan.md phase 2); production predates that and still uses the names above.
 
 ## Helper objects (schema `analytics`)
 
@@ -39,8 +40,28 @@ are unrelated to partitioning and are deliberately not published here.
 1. **Uniqueness is no longer enforced for `tx.hash` and `(tx_out.tx_id, tx_out.index)`.** A partitioned unique constraint
    must include the partition key, so stock `unique_tx(hash)` became `(hash, id)` and `unique_txout(tx_id, index)` became
    `(tx_id, index, id)`. Because `id` is unique, these no longer prevent duplicates. A grep of this db-sync checkout
-   found no `ON CONFLICT` use against them, but this must be confirmed (and documented as a known trade-off).
+   found no `ON CONFLICT` use against them (confirmed, see below), so this is a documented trade-off.
    Stock constraints `unique_txin`, `unique_tx_metadata`, `unique_ma_tx_out` were already dropped by db-sync migration 2-0021.
+   **Check against db-sync (checkout 13.7.2.1 + 16 local commits, 2026-12-14):**
+   - `tx`, `tx_out`, `tx_in`, `ma_tx_out`, `tx_metadata`, `redeemer`: plain `INSERT`/`insertBulk` with `NoConflict`; no
+     `ON CONFLICT`, no reference to `unique_tx` / `unique_txout` (or their `_p` names) anywhere in `cardano-db`
+     or `cardano-db-sync`. Lookups by hash (`queryTxId`: `WHERE hash = $1`, `rowMaybe`) still use the `(hash, id)` index,
+     but would silently take one row if a duplicate existed.
+   - `reward` / `epoch_stake`: db-sync uses `ON CONFLICT ON CONSTRAINT unique_reward` / `ON CONFLICT (epoch_no, addr_id, pool_id)`.
+     Both constraint names and columns exist on the partitioned parents. Scratch PostgreSQL 16 test: both clauses work on a
+     partitioned table and ignore the duplicate (not run on 18, not run against real db-sync).
+     `unique_reward` is `(spendable_epoch, addr_id, type, pool_id)` while db-sync's `addAnyConstraint` would create
+     `(addr_id, type, earned_epoch, pool_id)`. `earned_epoch` is generated from `spendable_epoch` and `type`
+     (refund: same epoch, else minus 2), so the two are equivalent except for epochs 0-2, where no rewards occur.
+     db-sync skips adding the constraint when `unique_reward` already exists (`queryHasConstraint`, by name).
+   - Not partitioned, so unaffected: `datum`, `redeemer_data`, `script`, `multi_asset` use `insertCheckUnique`
+     (`ON CONFLICT (hash)`). **Partitioning `datum` by `id` or `tx_id` would break this**: db-sync needs a unique index on
+     `hash` alone (phase 8 blocker, not only a trade-off).
+   - Practical effect: the removed constraints were a safety net only. A duplicate `tx.hash` or `(tx_id, index)` would now be
+     stored instead of raising. It can only arise from a db-sync bug or a replay without rollback; `verify` should check
+     for it (`GROUP BY hash HAVING count(*) > 1`).
+   - Tests: db-sync's own suites (`cardano-db/test`, `cardano-chain-gen/test`) run against the stock schema and do not
+     cover the partitioned one. Not run here. A partitioned-schema run is a phase 6 item.
 2. **Default partitions exist on every table.** Inserts above the premade range land there silently (no failure, but no
    pruning, and moving rows out later needs a lock). `partitionctl maintain` must create partitions ahead of the tip and
    `verify` must alert on rows in a default partition. Premade headroom is a finite safety margin, not a plan.

@@ -1,0 +1,14 @@
+# table	key	width	premake	first_to	notes
+# premake: empty partitions beyond the current max(key); first_to: upper bound of an oversize first partition (blank = none)
+# A row "table@network" (network as in public.meta.network_name) overrides the plain row for that network; give all columns,
+# e.g. "tx@preprod\ttx\tid\t2000000\t4\t". Example only, none active.
+# columns are tab separated. width is in key units (ids or epochs). Mirrors docs/partition-scheme.md (mainnet, 2026-12-09).
+tx	id	6000000	4		
+tx_in	id	6000000	4		
+tx_out	id	6000000	4		
+ma_tx_out	tx_out_id	6000000	4		
+tx_metadata	tx_id	6000000	4		
+redeemer	id	3000000	4		
+reward	spendable_epoch	10	4		
+epoch_stake	epoch_no	10	4	210	first partition [0,210) as in production
+epoch_stake@preview	epoch_no	70	2	210	per Alex 2026-12-15: 20 partitions now + 2 premade = 22 (epoch length differs from mainnet)

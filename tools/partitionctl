@@ -9,6 +9,9 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TESTED="$HERE/../compat/tested-versions.tsv"
 PSQL=(psql -X -q -v ON_ERROR_STOP=1)
+TABLES="$HERE/../sql/tables.tsv"
+PLANSQL="$HERE/../sql/transform/plan.sql"
+TAB=$'\t'
 
 usage() {
   cat <<USAGE
@@ -16,15 +19,19 @@ usage: partitionctl <command>
 
   preflight   check connectivity, PostgreSQL and db-sync schema version against compat/tested-versions.tsv
   status      list partitioned tables, partition counts and sizes
-  plan        (planned) show what a transformation would do, per table
-  apply       (planned) transform one table, resumable, in id ranges
+  plan TABLE  print every statement that would partition TABLE (read-only; config in sql/tables.tsv)
+  apply TABLE transform TABLE offline, resumable per step (needs --db-sync-stopped, owner-level connection)
   verify      (planned) compare row counts / checksums, check orphans and the range tables
-  maintain    (planned) create upcoming partitions
+  maintain    run pg_partman maintenance (creates upcoming partitions), then report rows in default partitions
 USAGE
 }
 
 cmd_preflight() {
   "${PSQL[@]}" -t -A -c "SELECT 'postgresql ' || current_setting('server_version');"
+  local pm
+  pm=$("${PSQL[@]}" -t -A -c "SELECT extversion FROM pg_extension WHERE extname = 'pg_partman';")
+  [ -n "$pm" ] || { echo "FAIL: extension pg_partman is not installed (required for apply and maintain)" >&2; exit 2; }
+  echo "pg_partman $pm"
   local stage
   stage=$("${PSQL[@]}" -t -A -c "SELECT stage_one||'.'||stage_two||'.'||stage_three FROM public.schema_version ORDER BY id DESC LIMIT 1;" 2>/dev/null || true)
   if [ -z "$stage" ]; then
@@ -54,10 +61,71 @@ cmd_status() {
     ORDER BY 1, 2;"
 }
 
+# cfg TABLE COLUMN [NETWORK]: row "TABLE@NETWORK" wins over row "TABLE" (see sql/tables.tsv)
+cfg() { awk -F'\t' -v t="$1" -v n="${3:-}" -v c="$2" '$1 == t {d = $c; f = 1} n != "" && $1 == t "@" n {o = $c; g = 1} END {if (g) print o; else if (f) print d}' "$TABLES"; }
+
+# prints "<ord>:<label><TAB><sql>" lines on stdout, a context header on stderr
+gen_plan() {
+  local t="$1" key net
+  key=$(cfg "$t" 2); [ -n "$key" ] || { echo "partitionctl: $t is not in sql/tables.tsv" >&2; exit 64; }
+  [ "$("${PSQL[@]}" -t -A -c "SELECT relkind FROM pg_class WHERE oid = 'public.$t'::regclass;")" != p ] \
+    || { echo "partitionctl: public.$t is already partitioned, nothing to do" >&2; exit 66; }
+  [ -n "$("${PSQL[@]}" -t -A -c "SELECT 1 FROM pg_extension WHERE extname = 'pg_partman';")" ] \
+    || { echo "partitionctl: extension pg_partman is not installed (required: the swap step hands the set to it)" >&2; exit 2; }
+  net=$("${PSQL[@]}" -t -A -c "SELECT network_name FROM public.meta LIMIT 1;" 2>/dev/null || true)
+  net=${net:-unknown}
+  local maxkey width premake first_to spc
+  width=$(cfg "$t" 3 "$net"); premake=$(cfg "$t" 4 "$net"); first_to=$(cfg "$t" 5 "$net")
+  # pg_partman computes bounds as multiples of the interval, so an oversize first partition must end on one
+  if [ -n "$first_to" ] && [ $((first_to % width)) -ne 0 ]; then
+    echo "partitionctl: $t first_to=$first_to is not a multiple of width=$width (pg_partman would create overlapping partitions)" >&2; exit 64
+  fi
+  maxkey=$("${PSQL[@]}" -t -A -c "SELECT coalesce(max($key), 0) FROM public.$t;")
+  spc=$("${PSQL[@]}" -t -A -c "SELECT coalesce((SELECT spcname FROM pg_tablespace WHERE oid = c.reltablespace), 'pg_default') FROM pg_class c WHERE c.oid = 'public.$t'::regclass;")
+  echo "partitionctl: db=$("${PSQL[@]}" -t -A -c "SELECT current_database();") network=$net table=$t key=$key max=$maxkey width=$width premake=$premake first_to=${first_to:-none} tablespace=$spc" >&2
+  [ "$net" != unknown ] || echo "partitionctl: WARN network not detected (public.meta empty?), using default row of $t" >&2
+  "${PSQL[@]}" -At -F "$TAB" -v tbl="$t" -v key="$key" -v width="$width" -v premake="$premake" \
+    -v first_to="$first_to" -v maxkey="$maxkey" -f "$PLANSQL"
+}
+
+cmd_maintain() {
+  local ns
+  ns=$("${PSQL[@]}" -t -A -c "SELECT extnamespace::regnamespace FROM pg_extension WHERE extname = 'pg_partman';")
+  [ -n "$ns" ] || { echo "partitionctl: pg_partman is not installed" >&2; exit 2; }
+  "${PSQL[@]}" -c "CALL $ns.run_maintenance_proc();"
+  "${PSQL[@]}" -c "SELECT * FROM $ns.check_default();"
+}
+
+cmd_plan() { gen_plan "${1:?usage: partitionctl plan TABLE}"; }
+
+cmd_apply() {
+  local t="${1:?usage: partitionctl apply TABLE --db-sync-stopped}"
+  [ "${2:-}" = "--db-sync-stopped" ] || { echo "partitionctl apply: refusing without --db-sync-stopped (offline transformation)" >&2; exit 64; }
+  local plan; plan=$(gen_plan "$t")
+  if grep -q "${TAB}-- MANUAL" <<<"$plan"; then grep "${TAB}-- " <<<"$plan" >&2; echo "partitionctl apply: manual steps needed, aborting" >&2; exit 65; fi
+  if grep -q "${TAB}-- WARN" <<<"$plan" && [ "${PARTITIONCTL_ACK_WARNINGS:-}" != 1 ]; then
+    grep "${TAB}-- WARN" <<<"$plan" >&2; echo "partitionctl apply: warnings above; set PARTITIONCTL_ACK_WARNINGS=1 to continue" >&2; exit 65
+  fi
+  local db; db=$("${PSQL[@]}" -t -A -c "SELECT current_database();")
+  local log="partitionctl.${db}.${t}.progress"; touch "$log"
+  local id stmt
+  while IFS="$TAB" read -r id stmt; do
+    case "$stmt" in "--"*) continue ;; esac
+    if grep -qx "$id" "$log"; then echo "skip $id (already done)"; continue; fi
+    echo "run  $id"
+    "${PSQL[@]}" -c "$stmt" || { echo "partitionctl apply: step $id failed; fix and re-run to resume" >&2; exit 1; }
+    echo "$id" >> "$log"
+  done <<<"$plan"
+  echo "done. ${t}_old is kept: drop it after verifying."
+}
+
 case "${1:-}" in
   preflight) cmd_preflight ;;
   status)    cmd_status ;;
-  plan|apply|verify|maintain) echo "partitionctl $1: not implemented yet (see plan.md)" >&2; exit 64 ;;
+  plan)      shift; cmd_plan "$@" ;;
+  apply)     shift; cmd_apply "$@" ;;
+  maintain)  cmd_maintain ;;
+  verify) echo "partitionctl $1: not implemented yet (see plan.md)" >&2; exit 64 ;;
   -h|--help|help|"") usage ;;
   *) usage >&2; exit 64 ;;
 esac
