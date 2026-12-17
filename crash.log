@@ -1,0 +1,55 @@
+[db-sync-node:Info:157] [2026-12-17 21:29:13.59 UTC] Counting epoch records... 0/5 (0.0%)
+[db-sync-node:Info:157] [2026-12-17 21:29:13.59 UTC] Counting DrepDistr, RewardRest, and PoolStat records... 0/5 (0.0%)
+[db-sync-node:Info:157] [2026-12-17 21:29:13.65 UTC] Rollback - Found 0 DrepDistr records to delete for epochs > 674
+[db-sync-node:Info:157] [2026-12-17 21:29:13.65 UTC] Count completed 4/5 (80.0%)
+[db-sync-node:Info:157] [2026-12-17 21:29:13.75 UTC] Deleting 0 records across 4 tables...
+[db-sync-node:Info:157] [2026-12-17 21:29:13.75 UTC] Deleting epoch records... 0/5 (0.0%)
+[db-sync-node:Info:157] [2026-12-17 21:29:13.75 UTC] Deleting 0 records from DrepDistr, RewardRest, and PoolStat... 1/5 (20.0%)
+[db-sync-node:Info:157] [2026-12-17 21:29:13.87 UTC] Setting null values for governance actions...
+[db-sync-node:Info:157] [2026-12-17 21:29:13.89 UTC] Rollback epoch deletion completed - actual deleted: 0
+[db-sync-node:Info:157] [2026-12-17 21:29:13.89 UTC] Rollback - Deleting block data... 3/6 (50.0%)
+[db-sync-node:Info:157] [2026-12-17 21:29:14.51 UTC] Rollback - Updating consumed transactions... 4/6 (66.7%)
+[db-sync-node:Info:157] [2026-12-17 21:29:14.55 UTC] Rollback - Generating summary... 5/6 (83.3%)
+[db-sync-node:Info:157] [2026-12-17 21:29:14.55 UTC] Rollback - Complete! 6/6 (100.0%)
+[db-sync-node:Info:157] [2026-12-17 21:29:14.55 UTC] 
+----------------------- Rollback Summary: ----------------------- 
+Table: reverse_index - Count: 1
+Table: block - Count: 1
+Table: tx_in - Count: 17
+Table: tx_out - Count: 11
+Table: ma_tx_out - Count: 25
+Table: collateral_tx_out - Count: 2
+Table: collateral_tx_in - Count: 2
+Table: reference_tx_in - Count: 2
+Table: delegation - Count: 1
+Table: ma_tx_mint - Count: 1
+Table: redeemer - Count: 2
+Table: datum - Count: 2
+Table: redeemer_data - Count: 1
+Table: extra_key_witness - Count: 4
+Table: tx - Count: 4
+
+No Deletes in tables: DrepDistr, RewardRest, PoolStat, GovActionProposal Nulled, epoch_finalized, ada_pots, epoch_param
+
+Set Null: tx_out.consumed_by_tx_id - Count: 17
+
+[db-sync-node:Info:157] [2026-12-17 21:29:14.66 UTC] Blocks deleted
+[db-sync-node:Error:157] [2026-12-17 21:29:14.73 UTC] Error SNErrDbSessionErr: 
+ App call chain: runDbSyncTransaction at Cardano.DbSync.Default:src/Cardano/DbSync/Default.hs:57 
+ DB call chain: fn:insertTx md:Cardano.DbSync.Era.Universal.Insert.Tx loc:src/Cardano/DbSync/Era/Universal/Insert/Tx.hs:117
+ ResultError (ServerError "23502" "null value in column \"first_block_time\" of relation \"block_tx_ranges\" violates not-null constraint" (Just "Failing row contains (14440000, null, 128961146).") Nothing Nothing)
+ QueryError "INSERT INTO tx (hash, block_id, block_index, out_sum, fee, deposit, size, invalid_before, invalid_hereafter, valid_contract, script_size, treasury_donation) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id" ["\"\\176\\190k4\\216\\155S\\223&\\229\\162\\191\\ETX\\242F@N\\ESC\\215\\170\\212\\204h\\192\\176\\249H{\\249\\203\\131\\163\"","14440002","0","1.13678872685e11","560947.0","0","2395","2.05975864e8","2.05976164e8","True","0","0.0"]
+[db-sync-node:Error:157] [2026-12-17 21:29:14.73 UTC] runDbThread: Error SNErrDbSessionErr: 
+ App call chain: runDbSyncTransaction at Cardano.DbSync.Default:src/Cardano/DbSync/Default.hs:57 
+ DB call chain: fn:insertTx md:Cardano.DbSync.Era.Universal.Insert.Tx loc:src/Cardano/DbSync/Era/Universal/Insert/Tx.hs:117
+ ResultError (ServerError "23502" "null value in column \"first_block_time\" of relation \"block_tx_ranges\" violates not-null constraint" (Just "Failing row contains (14440000, null, 128961146).") Nothing Nothing)
+ QueryError "INSERT INTO tx (hash, block_id, block_index, out_sum, fee, deposit, size, invalid_before, invalid_hereafter, valid_contract, script_size, treasury_donation) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id" ["\"\\176\\190k4\\216\\155S\\223&\\229\\162\\191\\ETX\\242F@N\\ESC\\215\\170\\212\\204h\\192\\176\\249H{\\249\\203\\131\\163\"","14440002","0","1.13678872685e11","560947.0","0","2395","2.05975864e8","2.05976164e8","True","0","0.0"]
+[db-sync-node:Error:170] [2026-12-17 21:29:14.73 UTC] ChainSyncWithBlocksPtcl: AsyncCancelled
+[db-sync-node.Mux:Info:167] [2026-12-17 21:29:14.73 UTC] Bearer on ConnectionId {localAddress = LocalAddress "", remoteAddress = LocalAddress "state-node-mainnet/node.socket"} event: State: Dead
+[db-sync-node:Info:5] [2026-12-17 21:29:14.73 UTC] closeLedgerEnv: closing LSM session...
+[db-sync-node:Info:5] [2026-12-17 21:29:14.73 UTC] closeLedgerEnv: closed.
+cardano-db-sync: Error SNErrDbSessionErr: 
+ App call chain: runDbSyncTransaction at Cardano.DbSync.Default:src/Cardano/DbSync/Default.hs:57 
+ DB call chain: fn:insertTx md:Cardano.DbSync.Era.Universal.Insert.Tx loc:src/Cardano/DbSync/Era/Universal/Insert/Tx.hs:117
+ ResultError (ServerError "23502" "null value in column \"first_block_time\" of relation \"block_tx_ranges\" violates not-null constraint" (Just "Failing row contains (14440000, null, 128961146).") Nothing Nothing)
+ QueryError "INSERT INTO tx (hash, block_id, block_index, out_sum, fee, deposit, size, invalid_before, invalid_hereafter, valid_contract, script_size, treasury_donation) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id" ["\"\\176\\190k4\\216\\155S\\223&\\229\\162\\191\\ETX\\242F@N\\ESC\\215\\170\\212\\204h\\192\\176\\249H{\\249\\203\\131\\163\"","14440002","0","1.13678872685e11","560947.0","0","2395","2.05975864e8","2.05976164e8","True","0","0.0"]

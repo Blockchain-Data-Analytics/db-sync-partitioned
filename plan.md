@@ -94,6 +94,7 @@ Export: `pg_dump --schema-only --no-owner --no-privileges cexplorer > schema-exp
 - [ ] Range tables + triggers (`block_tx_ranges`, `tx_tx_in/out_ranges`): turn into versioned install scripts;
       **triggers must cope with db-sync rollbacks** (`DELETE ... WHERE id >= x`): test the boundary-crossing scenario in
       partition-scheme.md item 3 on a copy; add a DELETE trigger or repair step if confirmed
+      (2026-12-17: separate crash from a missing anchor block, NULL `first_block_time`, fixed in the trigger; stale `min_tx_id` still open)
 - [ ] `ensure_block_tx_range_anchor` has no early-exit guard (unlike the `tx_tx_*` triggers); find a guard that is safe for
       empty blocks (first tx of a window need not be in its first block), or measure and accept
 - [ ] Rollback/undo script per table; dry-run (`plan`) output listing every statement

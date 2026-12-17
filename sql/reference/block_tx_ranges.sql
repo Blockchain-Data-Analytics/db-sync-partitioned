@@ -75,10 +75,15 @@ BEGIN
     v_first_block_id :=
         (NEW.block_id / 10000) * 10000;
 
+    -- first existing block of the window: the block with id = v_first_block_id
+    -- may be gone (rollback) or never have existed (id gaps)
     SELECT b.time
     INTO v_first_block_time
     FROM public.block b
-    WHERE b.id = v_first_block_id;
+    WHERE b.id >= v_first_block_id
+      AND b.id <  v_first_block_id + 10000
+    ORDER BY b.id
+    LIMIT 1;
 
     INSERT INTO analytics.block_tx_ranges (
         first_block_id,

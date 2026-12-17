@@ -71,6 +71,12 @@ are unrelated to partitioning and are deliberately not published here.
    `min_tx_id` from rolled-back transactions, while re-inserted transactions get new, higher ids (sequences are not reset).
    A range computed as `[anchor_n, anchor_n+1)` could then miss re-inserted rows of window n. This follows from reading the
    functions and is not yet reproduced: test on a copy, and if confirmed add a DELETE trigger or a repair step in `verify`.
+   **Confirmed separate failure (2026-12-17, mainnet):** after a rollback removed block 14440000, the next `tx` insert
+   crashed db-sync: `ensure_block_tx_range_anchor` read `block.time` for the exact id `(block_id/10000)*10000`, got NULL,
+   and `first_block_time NOT NULL` fires before `ON CONFLICT DO NOTHING`. Fixed: the trigger now takes the time of the
+   first existing block in the window (same rule as the initial population). db-sync runs the rollback and the next insert
+   in one transaction, so the failed run left the old state in place; the restart with the new function passed. The
+   anchor row keeps the rolled-back `min_tx_id` (observed: 128961141 vs real 128961147), harmless as a lower bound.
 4. **Trigger cost on the sync path differs per trigger.** `ensure_tx_tx_in_range` / `ensure_tx_tx_out_range` return immediately
    unless the row is among the first 10 of a 250,000 window. `ensure_block_tx_range_anchor` has no such guard: for every
    inserted `tx` row it looks up the block and attempts an insert (the design comment says "every 10000 blocks", the
