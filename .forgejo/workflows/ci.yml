@@ -5,7 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y shellcheck postgresql-client
+      # the runner container is root without sudo; use sudo only where it exists
+      - run: |
+          SUDO=$(command -v sudo || true)
+          $SUDO apt-get update && $SUDO apt-get install -y shellcheck postgresql-client
       - run: make lint
   # TODO (plan.md phase 6): integration job that starts postgres, loads the db-sync schema of each
   # entry in compat/tested-versions.tsv, runs partitionctl plan/apply/verify and a small bench.
