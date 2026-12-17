@@ -4,8 +4,10 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      # the runner container is root without sudo; use sudo only where it exists
+      - name: Check out repository code
+        uses: https://code.sbclab.net/actions/forgejo_checkout@v4
+        with:
+          submodules: false
       - run: |
           SUDO=$(command -v sudo || true)
           $SUDO apt-get update && $SUDO apt-get install -y shellcheck postgresql-client
