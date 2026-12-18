@@ -1,6 +1,6 @@
 # Upgrading db-sync on a partitioned database
 
-*Stub. To be written in plan.md phase 5.* Outline:
+*Stub. To be written.* Outline:
 
 1. Read the release notes and diff `schema/migration-*.sql` between the tested and the target version.
 2. Does any new migration touch a partitioned table (`ALTER TABLE`, new PK/unique, new FK, `CREATE INDEX`)?

@@ -12,5 +12,5 @@ jobs:
           SUDO=$(command -v sudo || true)
           $SUDO apt-get update && $SUDO apt-get install -y shellcheck postgresql-client
       - run: make lint
-  # TODO (plan.md phase 6): integration job that starts postgres, loads the db-sync schema of each
+  # TODO: integration job that starts postgres, loads the db-sync schema of each
   # entry in compat/tested-versions.tsv, runs partitionctl plan/apply/verify and a small bench.

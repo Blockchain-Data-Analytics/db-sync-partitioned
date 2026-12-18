@@ -79,7 +79,7 @@ planner and the layout deliver. Partition-aware variants (using the range tables
 - Pin settings that influence plans (`jit`, `work_mem`, `random_page_cost`, parallelism); `env.json` records them.
 - Publish curated summaries in `docs/` (raw `results/` stays local).
 
-## Not yet covered (plan.md phase 4)
+## Not yet covered
 
 Write-path/sync throughput with the range-table triggers (buffers dirtied per inserted block), `VACUUM`/`ANALYZE` and index-build time,
 concurrent mixed load (pgbench), cache residency over a whole workload mix (`pg_buffercache` / `pg_stat_io` deltas on an idle copy:

@@ -19,7 +19,7 @@ Full generated inventory with all parent indexes and triggers:
 
 Deliberately not partitioned: `block` (too small to benefit). `datum` is a future candidate (key undecided: own `id` as in the old draft, or `tx_id` with a composite key like `tx_metadata`); the draft is in `sql/experimental/`.
 All partitions are named `<table>_part_<n>` / `<table>_part_default`; ranges are contiguous.
-The toolkit creates partitions named `<table>_p<lower bound>` / `<table>_default` (pg_partman convention, plan.md phase 2); production predates that and still uses the names above.
+The toolkit creates partitions named `<table>_p<lower bound>` / `<table>_default` (pg_partman convention); production predates that and still uses the names above.
 
 ## Helper objects (schema `analytics`)
 

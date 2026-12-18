@@ -20,3 +20,5 @@ bench/params.json
 bench/results/*
 !bench/results/.gitkeep
 .DS_Store
+
+**/plan*.md

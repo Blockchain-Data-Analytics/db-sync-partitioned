@@ -5,7 +5,7 @@ database into a **partitioned** one, and to check that the result is correct and
 
 > **Status: work in progress.** The SQL in `sql/reference/` is the working set from BCA's production
 > mainnet instance, imported as-is. It is being turned into parameterised, resumable tooling
-> (see [plan.md](plan.md)). Do not run it against a database you care about yet.
+> Do not run it against a database you care about yet.
 
 ## Why
 
@@ -27,7 +27,6 @@ Design notes and the trade-offs considered: [docs/design-notes-partitioning.md](
 | `bench/` | A/B benchmark harness: stock vs partitioned database, same queries, same parameters |
 | `compat/tested-versions.tsv` | Which db-sync releases / schema versions the tools were tested with |
 | `docs/` | Partition scheme, design notes, benchmarking method, upgrade runbook |
-| `plan.md` | Work plan |
 
 ## Compatibility
 

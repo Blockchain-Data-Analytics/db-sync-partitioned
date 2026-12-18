@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # partitionctl: inspect and (later) transform a cardano-db-sync PostgreSQL database.
-# Status: skeleton. `status` and `preflight` work; the rest is planned (see plan.md).
+# Status: skeleton. `status` and `preflight` work; the rest is planned.
 #
 # Connection: standard libpq environment (PGHOST, PGDATABASE, PGUSER, ...) or PGSERVICE.
 # Passwords: use ~/.pgpass, never command-line arguments.
@@ -125,7 +125,7 @@ case "${1:-}" in
   plan)      shift; cmd_plan "$@" ;;
   apply)     shift; cmd_apply "$@" ;;
   maintain)  cmd_maintain ;;
-  verify) echo "partitionctl $1: not implemented yet (see plan.md)" >&2; exit 64 ;;
+  verify) echo "partitionctl $1: not implemented yet" >&2; exit 64 ;;
   -h|--help|help|"") usage ;;
   *) usage >&2; exit 64 ;;
 esac
