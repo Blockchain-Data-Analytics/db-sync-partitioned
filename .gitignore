@@ -22,3 +22,5 @@ bench/results/*
 .DS_Store
 
 **/plan*.md
+
+*.log
