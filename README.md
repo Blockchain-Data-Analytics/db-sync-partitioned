@@ -1,11 +1,13 @@
 # db-sync partitioned
 
-Tools to turn a stock [cardano-db-sync](https://github.com/IntersectMBO/cardano-db-sync) PostgreSQL
-database into a **partitioned** one, and to check that the result is correct and faster.
+> ## ⚠️ BETA
+> **This project is in beta.** Interfaces, file layout and the behaviour of `partitionctl` can still change, and
+> `apply` has not yet been tested on all db-sync versions. The SQL in `sql/reference/` is the working set from BCA's
+> production mainnet instance, imported as-is; it is being turned into parameterised, resumable tooling.
+> Do not run it against a database you care about yet. Try it on a restored copy first.
 
-> **Status: work in progress.** The SQL in `sql/reference/` is the working set from BCA's production
-> mainnet instance, imported as-is. It is being turned into parameterised, resumable tooling.
-> Do not run it against a database you care about yet.
+Tools to turn a stock [cardano-db-sync](https://github.com/IntersectMBO/cardano-db-sync) PostgreSQL
+database into a **partitioned** one, and to check that the result is correct and indeed performs well.
 
 ## Why
 
